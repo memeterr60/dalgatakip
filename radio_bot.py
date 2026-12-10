@@ -1,3 +1,4 @@
+liste_aktif = True
 import re
 import time
 import requests
@@ -437,8 +438,9 @@ def fetch_radyo_io_tracks(frekans_tablosu: dict[str, str]) -> dict[str, str]:
 def handle_commands(
     last_update_id: int | None,
     son_calanlar: dict[str, str],
-    frekans_tablosu: dict[str, str],
+frekans_tablosu: dict[str, str],
 ) -> tuple[int | None, dict[str, str]]:
+    global liste_aktif
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/getUpdates"
     params = {"timeout": 1}
     if last_update_id is not None:
@@ -456,8 +458,20 @@ def handle_commands(
         chat_id = str((msg.get("chat") or {}).get("id", ""))
         raw_text = (msg.get("text") or "").strip()
         text_lower = raw_text.lower()
-
         if chat_id != CHAT_ID:
+            continue
+        if text_lower in {"durdur", "/durdur"}:
+            liste_aktif = False
+            send_telegram_message("Bot komutları durduruldu. Yeniden açmak için 'baslat' yazabilirsin.")
+            continue
+
+        if text_lower in {"baslat", "/baslat"}:
+            liste_aktif = True
+            send_telegram_message("Bot komutları tekrar aktif.")
+            continue
+
+        if not liste_aktif:
+            send_telegram_message("Bot şu an durdurulmuş durumda. Açmak için 'baslat' yaz.")
             continue
 
         if text_lower in LISTE_KOMUTLARI:
